@@ -1,0 +1,50 @@
+/* Font families */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap');
+
+/* tailwind */
+@import 'tailwindcss';
+
+@theme {
+  /* Colors */
+  --color-primary: #2563eb;
+  --color-body: #2563eb;
+  --color-surface: #fff;
+  --color-surface-variant: #f8fafc;
+  --color-outline: #cbd5e1;
+  --color-success: #15803d;
+  --color-error: #b91c1c;
+
+  /* Font family */
+  --font-body: 'Inter', sans-serif;
+  --font-display: 'Plus Jakarta Sans', sans-serif;
+}
+
+@layer base {
+  html {
+    @apply text-[87.5%];
+  }
+
+  body {
+    @apply bg-surface-variant font-body;
+  }
+
+  main {
+    @apply p-8;
+  }
+
+  .main-container {
+    @apply rounded-2xl bg-surface shadow-xl shadow-black/15;
+  }
+
+  a {
+    @apply cursor-pointer text-primary;
+  }
+
+  a:hover {
+    @apply underline;
+  }
+
+  svg {
+    @apply size-[1.15em] fill-gray-600 stroke-gray-600 stroke-[2.25];
+  }
+}

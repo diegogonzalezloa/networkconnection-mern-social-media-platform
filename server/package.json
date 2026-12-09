@@ -1,0 +1,56 @@
+{
+  "name": "@network-connection/server",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./dist/server.js",
+  "private": true,
+  "engines": {
+    "node": ">=16.9.0"
+  },
+  "scripts": {
+    "start": "NODE_ENV=production node ./dist/server.js",
+    "dev": "NODE_ENV=development LOG_LEVEL=trace nodemon",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc",
+    "seed:admin": "node ./src/scripts/seed-admin.ts"
+  },
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "@network-connection/shared": "*",
+    "@types/jsonwebtoken": "^9.0.10",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-mongo-sanitize": "^2.2.0",
+    "express-rate-limit": "^8.7.1",
+    "express-slow-down": "^3.1.1",
+    "express-xss-sanitizer": "^2.0.2",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.11.2",
+    "nodemailer": "^10.2.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/cookie-parser": "1.4.10",
+    "@types/cors": "2.8.19",
+    "@types/express": "5.0.6",
+    "@types/express-xss-sanitizer": "^2.0.0",
+    "@types/ms": "^2.1.0",
+    "@types/multer": "2.3.0",
+    "@types/node": "26.6.5",
+    "@types/nodemailer": "^8.0.2",
+    "@types/swagger-jsdoc": "^6.0.4",
+    "@types/swagger-ui-express": "^4.1.8",
+    "nodemon": "3.1.14",
+    "pino-pretty": "^13.2.0",
+    "typescript": "7.0.2"
+  }
+}

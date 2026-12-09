@@ -1,0 +1,5 @@
+{
+  "watch": ["src", ".env"],
+  "ext": "ts,json,yaml,.env",
+  "exec": "node ./src/server.ts"
+}

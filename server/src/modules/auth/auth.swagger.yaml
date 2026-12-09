@@ -1,0 +1,503 @@
+/auth/register:
+  post:
+    summary: Sings up a new user document
+    description: >
+      Issues a message on success signup. Because of security, independently a 
+      user's email already exists or not, the message must be the same generic 
+      text. If the username already exists, issues a HTTP 409 response.
+    tags:
+      - Auth
+    requestBody:
+      description: >
+        The input body must contain the required properties for registering.
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - username
+              - email
+              - password
+              - displayName
+            properties:
+              username:
+                type: string
+                minLength: 3
+                maxLength: 30
+                pattern: '^[\w.-]{3,30}$'
+              email:
+                type: string
+                format: email
+                pattern: '^[a-zA-Z0-9.!#$%&''*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$'
+              password:
+                type: string
+                format: password
+                minLength: 8
+                pattern: '^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$'
+              displayName:
+                type: string
+                minLength: 1
+                maxLength: 150
+          example:
+            username: john.doe99
+            email: john.doe99@example.com
+            password: Pwd1234*
+            displayName: John Doe
+    responses:
+      "202":
+        description: User successfully register
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/successResponse"
+            example:
+              status: success
+              message: If this email is valid, a verification link has been sent.
+      "409":
+        description: Unique username already exists
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/failedResponse"
+            example:
+              statusCode: 409
+              error: Conflict
+              message: The username already exists.
+      "422":
+        $ref: "#/components/responses/badData"
+
+/auth/verification:
+  post:
+    summary: Confirms the email address
+    description: Issues a message on success email verification.
+    tags:
+      - Auth
+    requestBody:
+      description: The input body contains a token from the email, with the user ID as an encrypted payload.
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - token
+            properties:
+              token:
+                type: string
+                example: <token>
+    responses:
+      "200":
+        description: Token valid, not yet verified / Already verified
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/successResponse"
+            examples:
+              "Not yet verified":
+                value:
+                  status: success
+                  message: Email verified successfully.
+              "Already verified":
+                value:
+                  status: success
+                  message: Email already verified.
+      "400":
+        description: Token invalid or expired / Token missing
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/failedResponse"
+            examples:
+              "Token invalid or expired":
+                value:
+                  status: fail
+                  payload:
+                    statusCode: 400
+                    error: Bad Request
+                    message: Invalid or expired verification token.
+              "Token missing":
+                value:
+                  status: fail
+                  payload:
+                    statusCode: 400
+                    error: Bad Request
+                    message: Verification token is required.
+      "404":
+        description: User not found
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/failedResponse"
+            example:
+              status: fail
+              payload:
+                statusCode: 404
+                error: Not Found
+                message: User not found.
+
+/auth/login:
+  post:
+    summary: Signs in registered user
+    description: Issues a short-lived access token in the body, and a long-lived refresh token, stored in an `HTTPOnly`, `Secure`, and `SameSite` cookie. Furthermore, the refresh token is also stored in a database to track it and prevent reuse of old ones.
+    tags:
+      - Auth
+    requestBody:
+      description: Must input the `identifier`, such as the username or the email, and the `password` to sign in.
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - identifier
+              - password
+            properties:
+              identifier:
+                type: string
+                description: A general term for any unique piece of data used to recognize a user.
+              password:
+                type: string
+                description: A secret string to access the system.
+          examples:
+            "username":
+              value:
+                identifier: john.doe99
+                password: Pwd1234*
+            "email":
+              value:
+                identifier: john.doe99@example.com
+                password: Pwd1234*
+    responses:
+      "200":
+        description: User successfully signs in
+        headers:
+          Set-Cookie:
+            $ref: "#/components/headers/refreshTokenCookie"
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/successResponseWithPayload"
+            example:
+              status: success
+              payload:
+                accessToken: <token>
+                tokenType: Bearer
+                expiresIn: 900
+      "401":
+        description: Invalid identifier or password / User not found / Unverified email
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/failedResponse"
+            example:
+              status: fail
+              payload:
+                statusCode: 401
+                error: Unauthorized
+                message: Invalid credentials.
+
+/auth/sessions/refresh:
+  post:
+    summary: Rotates the access and refresh tokens
+    description: Issues a new short-lived access token and a new long-lived refresh token using the incoming refresh token stored in an `HttpOnly`, `Secure`, `SameSite` cookies. The incoming refresh token is revoked in the database and the new one is saved. It is important to keep into account that the collection of old and new refresh tokens are stored as a same family.
+    security:
+      - refreshTokenCookie: []
+    tags:
+      - Auth
+    responses:
+      "200":
+        description: New access and refresh token created successfully
+        headers:
+          Set-Cookie:
+            $ref: "#/components/headers/refreshTokenCookie"
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/successResponseWithPayload"
+            example:
+              status: success
+              payload:
+                accessToken: <token>
+                tokenType: Bearer
+                expiresIn: 900
+      "401":
+        description: Token invalid or expired / Token missing / Token revoked
+        headers:
+          Set-Cookie:
+            $ref: "#/components/headers/noRefreshTokenCookie"
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/failedResponse"
+            example:
+              status: fail
+              payload:
+                statusCode: 401
+                error: Unauthorized
+                message: Session expired, please log in again.
+
+/auth/sessions/logout:
+  post:
+    summary: Signs out of a single device
+    description: Issues a message on success logout. The incoming refresh token is cleared from the cookie and the entire family deleted in the database.
+    tags:
+      - Auth
+    security:
+      - refreshTokenCookie: []
+    responses:
+      "200":
+        description: User sings out successfully / Token invalid / Token expired / Token missing
+        headers:
+          Set-Cookie:
+            $ref: "#/components/headers/noRefreshTokenCookie"
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/successResponse"
+            example:
+              status: success
+              message: Logged out successfully.
+
+/auth/sessions/logout-all:
+  post:
+    summary: Signs out of all device
+    description: Issues a message on success logout of all devices. The incoming refresh token is cleared from the cookie and the all refresh tokens of user deleted in the database.
+    tags:
+      - Auth
+    security:
+      - refreshTokenCookie: []
+    responses:
+      "200":
+        description: User sings out successfully / Token invalid / Token expired / Token missing
+        headers:
+          Set-Cookie:
+            $ref: "#/components/headers/noRefreshTokenCookie"
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/successResponse"
+            example:
+              status: success
+              message: Logged out of all devices successfully.
+
+/auth/password-reset:
+  post:
+    summary: Sends an email for password reset
+    description: Issues a generic message independently whether the email exists or not.
+    tags:
+      - Auth
+    requestBody:
+      description: The body input must be an user's email.
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - email
+            properties:
+              email:
+                type: string
+                description: User's email.
+          example:
+            email: john.doe99@example.com
+    responses:
+      "202":
+        description: Password reset link sent
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/successResponse"
+            example:
+              status: success
+              message: If an account with that email exists, a password reset link has been sent.
+      "422":
+        description: Email required, validation failed
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/failedResponse"
+            example:
+              status: fail
+              payload:
+                statusCode: 422
+                error: Unprocessable Entity
+                message: Validation failed.
+
+/auth/password-reset/complete:
+  post:
+    summary: Changes to a new password
+    description: Issues a success message and resets the password.
+    tags:
+      - Auth
+    requestBody:
+      description: Token from email, which contains the user's ID, and the new and confirm passwords are required
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - token
+              - newPassword
+              - confirmPassword
+            properties:
+              token:
+                type: string
+                description: Input token from the email, which contains an ID of a user.
+              newPassword:
+                type: string
+                description: The password which going to change the old one.
+                format: password
+                minLength: 8
+                pattern: '^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$'
+              confirmPassword:
+                type: string
+                description: The password to confirm the new one.
+                format: password
+          example:
+            token: <string>
+            newPassword: Pwd5678!
+            confirmPassword: Pwd5678!
+    responses:
+      "200":
+        description: Password rest successfully
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/successResponse"
+            example:
+              status: success
+              message: The password has been rest successfully. Please log in.
+      "401":
+        description: Token invalid or expired
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/failedResponse"
+            example:
+              status: fail
+              payload:
+                statusCode: 401
+                error: Unauthorized
+                message: Invalid or expired password reset token.
+      "404":
+        description: User not found
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/failedResponse"
+            example:
+              status: fail
+              payload:
+                statusCode: 404
+                error: Not Found
+                message: User not found.
+      "422":
+        description: Empty input fields / Invalid pattern for newPassword filed / New and confirm passwords unmatched
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/failedResponse"
+            examples:
+              "Empty fields or invalid new password pattern":
+                value:
+                  status: fail
+                  payload:
+                    statusCode: 422
+                    error: Unprocessable Entity
+                    message: Validation failed.
+              "New and confirm passwords unmatched":
+                value:
+                  status: fail
+                  payload:
+                    statusCode: 422
+                    error: Unprocessable Entity
+                    message: The new and confirm passwords do not match.
+
+/auth/google:
+  get:
+    summary: Starts Google OAuth 2.0 sign-in
+    description: Redirects to Google authorization URL. The server stores the code verifier and state on `HTTPOnly`, `Secure`, and `SameSite` cookie; not tokens are ever exposed to the client during the step.
+    tags:
+      - Auth
+    responses:
+      "302":
+        description: Redirect to Google's OAuth 2.0 consent screen
+        headers:
+          Set-Cookie:
+            description: >
+              `HTTPOnly`, `Secure`, and `SameSite` cookie containing the code verifier and the crypto state, with path set on `/api/v1/auth/google/callback` and expiration of 15 minutes.
+            schema:
+              type: string
+              example: googleOAuth=<string>; Secure; HttpOnly; SameSite=Lax; Path=/api/v1/auth/google/callback; Max-Age=900000
+
+/auth/google/callback:
+  get:
+    summary: Completes Google OAuth 2.0 sign-in
+    description: Receives the authorization code and state from Google, exchanges it server-side, finds/links/creates the local user, and issues the application's own access and refresh tokens.
+    tags:
+      - Auth
+    parameters:
+      - name: code
+        description: Authorization code to get the Google's token
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: state
+        description: Crypto state to compare with the state stored on cookies
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: User successfully signed in via Google
+        headers:
+          Set-Cookie:
+            $ref: "#/components/headers/refreshTokenCookie"
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/successResponseWithPayload"
+            example:
+              status: success
+              payload:
+                accessToken: <token>
+                tokenType: Bearer
+                expiresIn: 900
+      "401":
+        description: Google sign-in was cancelled or denied/ Invalid state, invalid or expired code, or ID token validation failure
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/failedResponse"
+            examples:
+              "Google sign-in was cancelled or denied":
+                value:
+                  status: fail
+                  payload:
+                    status: 401
+                    error: Unauthorized
+                    message: Google sign-in was cancelled or denied.
+              "Invalid state, invalid or expired token, failed ID token":
+                value:
+                  status: fail
+                  payload:
+                    status: 401
+                    error: Unauthorized
+                    message: Invalid state, invalid/expired code, or ID token validation failure.
+      "409":
+        description: Email exists locally but is unverified by Google — cannot auto-link
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/failedResponse"
+            example:
+              status: fail
+              payload:
+                status: 409
+                error: Conflict
+                message: Email exists locally but is unverified by Google.

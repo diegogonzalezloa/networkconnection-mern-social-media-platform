@@ -1,0 +1,113 @@
+# ------------------------------------------
+# Dependency Directories
+# ------------------------------------------
+node_modules/
+jspm_packages/
+web_modules/
+
+# ------------------------------------------
+# Environment & Local Configuration (Secrets)
+# ------------------------------------------
+.env
+.env.test
+*.env
+
+# ------------------------------------------
+# Build & Output Folders (React / Vite / Frontend)
+# ------------------------------------------
+/build
+/dist
+/out
+.vite/
+.next/
+.cache/
+
+# ------------------------------------------
+# Log Files & Debugging
+# ------------------------------------------
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+dist
+dist-ssr
+*.local
+
+# ------------------------------------------
+# Runtime & Process Data
+# ------------------------------------------
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# ------------------------------------------
+# Testing & Code Coverage
+# ------------------------------------------
+/coverage
+/.nyc_output
+.jest/
+*.lcov
+
+# ------------------------------------------
+# Uploads, Temp Files & Media Storage
+# ------------------------------------------
+/uploads
+/public/uploads
+/server/uploads
+/backend/uploads
+/tmp
+/temp
+
+# ------------------------------------------
+# Database & Local Storage (MongoDB Dumps / Local DB)
+# ------------------------------------------
+data/
+db/
+dump/
+*.sqlite
+*.db
+
+# ------------------------------------------
+# IDEs & Code Editors
+# ------------------------------------------
+.vscode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ------------------------------------------
+# Operating System Files
+# ------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# ------------------------------------------
+# Caches & Build Tooling
+# ------------------------------------------
+.eslintcache
+.stylelintcache
+.parcel-cache/
+.turbo/
+.tsbuildinfo
+
+prompts/
